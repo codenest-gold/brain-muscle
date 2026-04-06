@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mental Gym V3 | ميدو</title>
+    <style>
+        :root {
+            --bg: #020617;
+            --card: #0f172a;
+            --accent: #22d3ee;
+            --text: #f1f5f9;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 5px;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 15px;
+        }
+
+        .tab-btn {
+            background: #1e293b;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: #000;
+            font-weight: bold;
+        }
+
+        .game-window {
+            background: var(--card);
+            width: 95%;
+            max-width: 450px;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #1e293b;
+            display: none;
+            text-align: center;
+        }
+
+        .game-window.active { display: block; animation: slideUp 0.3s ease-out; }
+
+        @keyframes slideUp { from {opacity: 0; transform: translateY(20px);} to {opacity: 1; transform: translateY(0);} }
+
+        .grid-container { display: grid; gap: 8px; margin: 15px auto; justify-content: center; }
+        
+        .cell {
+            background: #1e293b;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            user-select: none;
+            transition: 0.1s;
+        }
+        
+        .cell:active { transform: scale(0.9); }
+        .cell.correct { background: var(--success) !important; color: white; }
+        .cell.wrong { background: var(--error) !important; color: white; }
+        .cell.flash { background: var(--success) !important; box-shadow: 0 0 15px var(--success); }
+
+        .btn-main {
+            background: var(--accent);
+            color: black;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .btn-main:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+
+        .stat-line { font-size: 0.9rem; color: #888; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+        .stat-line b { color: var(--accent); }
+
+        .time-select {
+            background: #1e293b;
+            color: var(--accent);
+            border: 1px solid #334155;
+            padding: 5px;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .history-container {
+            background: var(--card);
+            width: 95%;
+            max-width: 800px;
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid #334155;
+        }
+        .history-item {
+            display: flex; justify-content: space-between; border-bottom: 1px solid #1e293b; padding: 8px 0; font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <h2 style="color: var(--accent); margin-bottom: 15px;">MENTAL GYM V3 🧠 (ميدو)</h2>
+
+    <div class="nav-grid">
+        <button class="tab-btn active" onclick="openTab('tab-schulte', this)">🧩 شولت</button>
+        <button class="tab-btn" onclick="openTab('tab-hunter', this)">⚡ صائد الوميض</button>
+        <button class="tab-btn" onclick="openTab('tab-flash', this)">💡 الوميض</button>
+        <button class="tab-btn" onclick="openTab('tab-math', this)">🧮 الحساب</button>
+        <button class="tab-btn" onclick="openTab('tab-rotation', this)">🔄 التدوير</button>
+    </div>
+
+    <div id="tab-schulte" class="game-window active">
+        <h3>تحدي الأرقام</h3>
+        <div class="stat-line">
+            الوقت المتبقي: <b id="s-timer">0</b>s | القادم: <b id="s-next">1</b>
+            <select id="s-ts" class="time-select"><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option></select>
+        </div>
+        <div id="s-grid" class="grid-container" style="grid-template-columns: repeat(5, 1fr); width: 300px; height: 300px;"></div>
+        <button id="s-btn" class="btn-main" onclick="startSchulte()">ابدأ التحدي</button>
+    </div>
+
+    <div id="tab-hunter" class="game-window">
+        <h3>صائد الومضات</h3>
+        <p style="font-size: 0.8rem;">الخطأ يخصم نقطة!</p>
+        <div class="stat-line">
+            النقاط: <b id="h-score">0</b> | المتبقي: <b id="h-time">0</b>s
+            <select id="h-ts" class="time-select"><option value="20">20s</option><option value="40">40s</option><option value="60">60s</option></select>
+        </div>
+        <div id="h-grid" class="grid-container" style="grid-template-columns: repeat(3, 1fr); width: 280px; height: 280px;"></div>
+        <button id="h-btn" class="btn-main" onclick="startHunter()">ابدأ الصيد</button>
+    </div>
+
+    <div id="tab-flash" class="game-window">
+        <h3>الذاكرة الوميضية</h3>
+        <div class="stat-line">المستوى: <b id="f-lvl">1</b> | النقاط: <b id="f-score">0</b></div>
+        <div id="f-grid" class="grid-container" style="grid-template-columns: repeat(4, 1fr); width: 280px; height: 280px;"></div>
+        <button id="f-btn" class="btn-main" onclick="startFlash()">ابدأ التمرين</button>
+    </div>
+
+    <div id="tab-math" class="game-window">
+        <h3>الحساب السريع</h3>
+        <div class="stat-line">
+            الوقت: <b id="m-time">0</b>s | النقاط: <b id="m-score">0</b>
+            <select id="m-ts" class="time-select"><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option></select>
+        </div>
+        <div id="m-problem" style="font-size: 3rem; margin: 15px 0; direction: ltr;">؟</div>
+        <input type="number" id="m-input" style="width: 150px; font-size: 2rem; text-align: center; background: #000; color: #fff; border: 1px solid var(--accent);" oninput="checkMath()" disabled>
+        <button id="m-btn" class="btn-main" onclick="startMath()">ابدأ السباق</button>
+    </div>
+
+    <div id="tab-rotation" class="game-window">
+        <h3>مطابقة الأشكال</h3>
+        <p style="font-size: 0.8rem;">الخطأ يخصم 5 نقاط!</p>
+        <div class="stat-line">
+            الوقت: <b id="r-time">0</b>s | النقاط: <b id="r-score">0</b>
+            <select id="r-ts" class="time-select"><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option></select>
+        </div>
+        <div style="display: flex; justify-content: space-around; font-size: 4rem; margin: 20px 0; transition: color 0.2s;">
+            <div id="r-base">؟</div>
+            <div id="r-target">؟</div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button id="r-btn-a" class="tab-btn" style="color:white" onclick="checkRotation(true)" disabled>متطابق (A)</button>
+            <button id="r-btn-l" class="tab-btn" style="color:white" onclick="checkRotation(false)" disabled>مختلف (L)</button>
+        </div>
+        <button id="r-btn" class="btn-main" onclick="startRotation()">ابدأ التدوير</button>
+    </div>
+
+    <div class="history-container">
+        <h3 style="margin-top: 0; color: var(--accent);">سجل الأبطال 🏆</h3>
+        <div id="history-list" style="max-height: 200px; overflow-y: auto; padding-right: 5px;">
+            </div>
+        <button class="btn-main" style="background: var(--error); margin-top: 15px;" onclick="clearHistory()">مسح السجل</button>
+    </div>
+
+<script>
+    let globalInterval;
+    let gameActive = false;
+
+    window.onload = () => {
+        loadHistory();
+    };
+
+    function openTab(tabId, btn) {
+        clearInterval(globalInterval);
+        gameActive = false;
+        document.querySelectorAll('.game-window').forEach(w => w.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+        // إعادة تفعيل أزرار البداية
+        document.querySelectorAll('.btn-main').forEach(b => b.disabled = false);
+    }
+
+    // --- نظام السجل (Local Storage) ---
+    function saveScore(gameName, scoreText) {
+        let history = JSON.parse(localStorage.getItem('mido_history')) || [];
+        let date = new Date().toLocaleString('ar-EG', {hour12: true});
+        history.unshift({ game: gameName, score: scoreText, date: date });
+        if(history.length > 30) history.pop(); // نحفظ آخر 30 لعبة فقط
+        localStorage.setItem('mido_history', JSON.stringify(history));
+        loadHistory();
+    }
+
+    function loadHistory() {
+        let history = JSON.parse(localStorage.getItem('mido_history')) || [];
+        let list = document.getElementById('history-list');
+        if(history.length === 0) {
+            list.innerHTML = '<div style="text-align:center; color:#888;">لا يوجد سجل حتى الآن</div>';
+            return;
+        }
+        list.innerHTML = history.map(h => 
+            `<div class="history-item">
+                <span><b>${h.game}</b>: <span style="color:var(--success)">${h.score}</span></span>
+                <span style="color:#888; font-size:0.8em;">${h.date}</span>
+            </div>`
+        ).join('');
+    }
+
+    function clearHistory() {
+        if(confirm("هل أنت متأكد من مسح السجل بالكامل؟")) {
+            localStorage.removeItem('mido_history');
+            loadHistory();
+        }
+    }
+
+    // --- 1. SCHULTE ---
+    let sNext = 1, sTimer = 30;
+    function startSchulte() {
+        sNext = 1; 
+        sTimer = parseInt(document.getElementById('s-ts').value);
+        gameActive = true;
+        clearInterval(globalInterval);
+        document.getElementById('s-btn').disabled = true;
+        document.getElementById('s-next').innerText = sNext;
+        document.getElementById('s-timer').innerText = sTimer;
+        
+        const grid = document.getElementById('s-grid');
+        grid.innerHTML = '';
+        let nums = Array.from({length: 25}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+        
+        nums.forEach(n => {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.innerText = n;
+            cell.style.fontSize = "1.2rem";
+            cell.onclick = () => {
+                if(!gameActive) return;
+                if(n === sNext) {
+                    cell.classList.add('correct');
+                    sNext++;
+                    document.getElementById('s-next').innerText = sNext > 25 ? "تم!" : sNext;
+                    if(sNext > 25) endGameSchulte();
+                } else {
+                    sTimer = Math.max(0, sTimer - 3);
+                    document.getElementById('s-timer').innerText = sTimer;
+                    cell.classList.add('wrong');
+                    setTimeout(() => cell.classList.remove('wrong'), 200);
+                }
+            };
+            grid.appendChild(cell);
+        });
+
+        globalInterval = setInterval(() => {
+            sTimer--;
+            document.getElementById('s-timer').innerText = sTimer;
+            if(sTimer <= 0) endGameSchulte();
+        }, 1000);
+    }
+    function endGameSchulte() {
+        clearInterval(globalInterval);
+        gameActive = false;
+        let resultText = sNext > 25 ? "أكملت اللوحة!" : `وصلت لرقم ${sNext-1}`;
+        alert("انتهى التحدي! " + resultText);
+        saveScore("شولت", resultText);
+        document.getElementById('s-btn').disabled = false;
+        document.getElementById('s-grid').innerHTML = '';
+    }
+
+    // --- 2. FLASH HUNTER ---
+    let hScore = 0, hTime = 20, flashTimeout;
+    function startHunter() {
+        hScore = 0; 
+        hTime = parseInt(document.getElementById('h-ts').value);
+        gameActive = true;
+        document.getElementById('h-score').innerText = 0;
+        document.getElementById('h-btn').disabled = true;
+        
+        const grid = document.getElementById('h-grid');
+        grid.innerHTML = '';
+        for(let i=0; i<9; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.id = `h-cell-${i}`;
+            grid.appendChild(cell);
+        }
+
+        spawnFlash();
+
+        globalInterval = setInterval(() => {
+            hTime--;
+            document.getElementById('h-time').innerText = hTime;
+            if(hTime <= 0) {
+                clearInterval(globalInterval);
+                clearTimeout(flashTimeout);
+                gameActive = false;
+                alert("انتهى الصيد! نقاطك: " + hScore);
+                saveScore("صائد الوميض", `${hScore} نقطة`);
+                document.getElementById('h-btn').disabled = false;
+                document.querySelectorAll('#h-grid .cell').forEach(c => c.onclick = null);
+            }
+        }, 1000);
+    }
+
+    function spawnFlash() {
+        if(!gameActive) return;
+        
+        document.querySelectorAll('#h-grid .cell').forEach(c => {
+            c.classList.remove('flash');
+            c.onclick = () => {
+                if(!gameActive) return;
+                hScore--;
+                document.getElementById('h-score').innerText = hScore;
+                c.classList.add('wrong');
+                setTimeout(() => c.classList.remove('wrong'), 150);
+            };
+        });
+
+        const randomPos = Math.floor(Math.random() * 9);
+        const target = document.getElementById(`h-cell-${randomPos}`);
+        target.classList.add('flash');
+        
+        target.onclick = () => {
+            if(!gameActive) return;
+            hScore++;
+            document.getElementById('h-score').innerText = hScore;
+            target.classList.remove('flash');
+            clearTimeout(flashTimeout);
+            spawnFlash(); 
+        };
+
+        flashTimeout = setTimeout(() => {
+            target.classList.remove('flash');
+            setTimeout(spawnFlash, 200); 
+        }, 800);
+    }
+
+    // --- 3. FLASH MEMORY ---
+    let fLvl = 1, fScore = 0, fSequence = [], fIdx = 0;
+    function startFlash() {
+        fLvl = 1; fScore = 0; gameActive = true;
+        document.getElementById('f-btn').disabled = true;
+        document.getElementById('f-score').innerText = 0;
+        document.getElementById('f-lvl').innerText = 1;
+        buildFGrid();
+        nextF();
+    }
+    function buildFGrid() {
+        const grid = document.getElementById('f-grid');
+        grid.innerHTML = '';
+        for(let i=0; i<16; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.id = `f-c-${i}`;
+            grid.appendChild(cell);
+        }
+    }
+    function nextF() {
+        fIdx = 0; fSequence = [];
+        document.querySelectorAll('#f-grid .cell').forEach(c => { c.classList.remove('flash','correct','wrong'); c.onclick=null; });
+        let count = fLvl + 2;
+        while(fSequence.length < count) {
+            let r = Math.floor(Math.random() * 16);
+            if(!fSequence.includes(r)) fSequence.push(r);
+        }
+        fSequence.forEach((pos, i) => {
+            setTimeout(() => {
+                if(!gameActive) return;
+                document.getElementById(`f-c-${pos}`).classList.add('flash');
+                setTimeout(() => { if(gameActive) document.getElementById(`f-c-${pos}`).classList.remove('flash') }, 400);
+                if(i === fSequence.length - 1) setTimeout(enableF, 500);
+            }, i * 600);
+        });
+    }
+    function enableF() {
+        document.querySelectorAll('#f-grid .cell').forEach((c, idx) => {
+            c.onclick = () => {
+                if(!gameActive) return;
+                if(idx === fSequence[fIdx]) {
+                    c.classList.add('correct'); fIdx++;
+                    if(fIdx === fSequence.length) {
+                        fScore += 10; fLvl++;
+                        document.getElementById('f-score').innerText = fScore;
+                        document.getElementById('f-lvl').innerText = fLvl;
+                        setTimeout(nextF, 800);
+                    }
+                } else {
+                    c.classList.add('wrong');
+                    gameActive = false;
+                    alert("خطأ! وصلت للمستوى " + fLvl + " بنقاط " + fScore);
+                    saveScore("الوميض", `مستوى ${fLvl} (${fScore} نقطة)`);
+                    document.getElementById('f-btn').disabled = false;
+                }
+            };
+        });
+    }
+
+    // --- 4. MATH RUSH ---
+    let mScore = 0, mTime = 30, mAns, mLvl = 1;
+    function startMath() {
+        mScore = 0; 
+        mTime = parseInt(document.getElementById('m-ts').value);
+        mLvl = 1; gameActive = true;
+        document.getElementById('m-score').innerText = mScore;
+        document.getElementById('m-btn').disabled = true;
+        const mInput = document.getElementById('m-input');
+        mInput.disabled = false;
+        mInput.focus();
+        nextMath();
+        
+        globalInterval = setInterval(() => {
+            mTime--;
+            document.getElementById('m-time').innerText = mTime;
+            if(mTime <= 0) {
+                clearInterval(globalInterval);
+                gameActive = false;
+                mInput.disabled = true;
+                alert("انتهى الوقت! النقاط: " + mScore);
+                saveScore("الحساب", `${mScore} نقطة`);
+                document.getElementById('m-btn').disabled = false;
+            }
+        }, 1000);
+    }
+    
+    function nextMath() {
+        document.getElementById('m-input').value = '';
+        mLvl = Math.floor(mScore / 50) + 1;
+        let ops = [0]; 
+        if (mLvl >= 2) ops.push(1); 
+        if (mLvl >= 3) ops.push(2); 
+        if (mLvl >= 4) ops.push(3); 
+        
+        let op = ops[Math.floor(Math.random() * ops.length)];
+        let scale = 10 + (mLvl * 5); 
+        let a, b, symbol;
+
+        if (op === 0) {
+            a = Math.floor(Math.random() * scale) + 2; b = Math.floor(Math.random() * scale) + 2; mAns = a + b; symbol = '+';
+        } else if (op === 1) {
+            a = Math.floor(Math.random() * scale) + 10; b = Math.floor(Math.random() * a); mAns = a - b; symbol = '-';
+        } else if (op === 2) {
+            let mScale = Math.min(12, 5 + mLvl); a = Math.floor(Math.random() * mScale) + 2; b = Math.floor(Math.random() * mScale) + 2; mAns = a * b; symbol = '×';
+        } else if (op === 3) {
+            let dScale = Math.min(12, 5 + mLvl); b = Math.floor(Math.random() * dScale) + 2; mAns = Math.floor(Math.random() * dScale) + 2; a = b * mAns; symbol = '÷';
+        }
+        document.getElementById('m-problem').innerText = `${a} ${symbol} ${b}`;
+    }
+
+    function checkMath() {
+        if(!gameActive) return;
+        if(parseInt(document.getElementById('m-input').value) === mAns) {
+            mScore += 10;
+            document.getElementById('m-score').innerText = mScore;
+            nextMath();
+        }
+    }
+
+    // --- 5. ROTATION (تم إضافة الوقت والتوسيع) ---
+    let rScore = 0, rTime = 30, rIsSame = false;
+    const shapes = [
+        'F','L','R','P','G','Q','S','Z','J','K','N','D','B','W','M','V','X','Y','U','C','A','E','H', // إنجليزي
+        '2','3','4','5','6','7','9', // أرقام
+        'ع','غ','ص','ض','ط','ظ','ك','م','ي','ق','س','ش','د','ج','ح','خ','ف','ل','ن','هـ','و','ت','ث','ب', // عربي
+        'β','γ','Σ','Ω','λ','μ','π','¥','£','¢','♪','♫','¶','§','≈','≠','≡','≤','≥', // رموز
+        '✂️','✏️','🔑','🔨','🪓','🔫','🌙','🍂','🚀','🚁','⛵','🚜','🍎','🍔','🍕','🚗','🚲','⚽','🏀','🎸','🥁','☎','⌚','⌛' // أيقونات
+    ];
+    
+    function startRotation() {
+        rScore = 0;
+        rTime = parseInt(document.getElementById('r-ts').value);
+        gameActive = true;
+        document.getElementById('r-score').innerText = rScore;
+        document.getElementById('r-btn').disabled = true;
+        document.getElementById('r-btn-a').disabled = false;
+        document.getElementById('r-btn-l').disabled = false;
+        
+        initRotation();
+        
+        globalInterval = setInterval(() => {
+            rTime--;
+            document.getElementById('r-time').innerText = rTime;
+            if(rTime <= 0) {
+                clearInterval(globalInterval);
+                gameActive = false;
+                document.getElementById('r-btn-a').disabled = true;
+                document.getElementById('r-btn-l').disabled = true;
+                document.getElementById('r-base').innerText = '؟';
+                document.getElementById('r-target').innerText = '؟';
+                document.getElementById('r-base').style.transform = 'none';
+                document.getElementById('r-target').style.transform = 'none';
+                alert("انتهى الوقت! النقاط: " + rScore);
+                saveScore("التدوير", `${rScore} نقطة`);
+                document.getElementById('r-btn').disabled = false;
+            }
+        }, 1000);
+    }
+
+    function initRotation() {
+        if(!gameActive) return;
+        const shape = shapes[Math.floor(Math.random() * shapes.length)];
+        const base = document.getElementById('r-base');
+        const target = document.getElementById('r-target');
+        rIsSame = Math.random() > 0.5;
+        base.innerText = shape;
+        target.innerText = shape;
+        base.style.transform = `rotate(${Math.floor(Math.random()*4)*90}deg)`;
+        target.style.transform = `rotate(${Math.floor(Math.random()*4)*90}deg) scaleX(${rIsSame ? 1 : -1})`;
+    }
+
+    function checkRotation(ans) {
+        if(!gameActive) return;
+        if(ans === rIsSame) {
+            rScore += 10;
+        } else {
+            rScore = Math.max(0, rScore - 5);
+            // تأثير بصري للخطأ (وميض أحمر)
+            document.getElementById('r-base').style.color = "var(--error)";
+            document.getElementById('r-target').style.color = "var(--error)";
+            setTimeout(() => {
+                document.getElementById('r-base').style.color = "";
+                document.getElementById('r-target').style.color = "";
+            }, 300);
+        }
+        document.getElementById('r-score').innerText = rScore;
+        initRotation();
+    }
+
+    window.onkeydown = (e) => {
+        if(document.getElementById('tab-rotation').classList.contains('active') && gameActive) {
+            if(e.key.toLowerCase() === 'a') checkRotation(true);
+            if(e.key.toLowerCase() === 'l') checkRotation(false);
+        }
+    }
+</script>
+</body>
+</html>
